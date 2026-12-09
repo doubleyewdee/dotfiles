@@ -220,8 +220,6 @@ if [[ -d "$HOME/.claude-cli/CurrentVersion" && ":${PATH}:" != *":$HOME/.claude-c
     export PATH="$HOME/.claude-cli/CurrentVersion:${PATH}"
 fi
 # END claude-cli MANAGED BLOCK
-if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
-
 # ----------------------------------------------------------------------------------------------------------------------------------
 # extra layers: chezmoi-managed optional bits (e.g. work.zshrc), then unmanaged per-machine config. tools that want to
 # append to ~/.zshrc should go in ~/.zshrc.local instead, since `chezmoi apply` will overwrite ~/.zshrc.
