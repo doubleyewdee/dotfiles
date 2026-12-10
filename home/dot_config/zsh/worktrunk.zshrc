@@ -7,6 +7,15 @@ if (( $+commands[wt] )); then
   alias wtrm='wt remove'
   alias wtprune='wt step prune'
 
+  if (( $+functions[compdef] )); then
+    _wts() {
+      local -a words=(wt switch "${words[@]:1}")
+      local CURRENT=$(( CURRENT + 1 ))
+      _normal "$@"
+    }
+    compdef _wts wts
+  fi
+
   _worktrunk_mark_switch() {
     _worktrunk_switched=1
   }
