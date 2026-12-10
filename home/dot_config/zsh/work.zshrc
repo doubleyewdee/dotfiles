@@ -60,3 +60,20 @@ if [[ -d "$HOME/.config/agency/CurrentVersion" && ":${PATH}:" != *":$HOME/.confi
     export PATH="$HOME/.config/agency/CurrentVersion:${PATH}"
 fi
 # END Agency MANAGED BLOCK
+
+if (( $+commands[copilot] || $+commands[agency] )); then
+  copilot() {
+    case "$PWD/" in
+      "$HOME"/src/work/*)
+        if (( $+commands[agency] )); then
+          command agency copilot --allow-tool=bluebird "$@"
+        else
+          command copilot "$@"
+        fi
+        ;;
+      *)
+        command copilot "$@"
+        ;;
+    esac
+  }
+fi
