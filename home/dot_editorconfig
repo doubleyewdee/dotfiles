@@ -1,10 +1,12 @@
-# To learn more about .editorconfig see https://aka.ms/editorconfigdocs
 ############################### 
 # Core EditorConfig Options   # 
 ############################### 
 # All files 
 [*] 
 indent_style = space 
+# a comfortable modern default
+max_line_length = 120
+
 # Code files 
 [*.{cs,csx,vb,vbx}] 
 indent_size = 4 

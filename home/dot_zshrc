@@ -10,30 +10,22 @@ fi
 # ----------------------------------------------------------------------------------------------------------------------
 # set aliases here, before loading omz / setting up completions / etc
 
-# Preferred editor:
-# 1. vim/vi as default (as available)
-# 2. VS Code in same window if $TERM_PROGRAM is set to 'vscode' (e.g. in a VCSCode terminal or remote session)
-# 3. VS Code in new window if not in a remote (ssh) session and VS Code is installed
-if (( $+commands[vim] )); then
-  export EDITOR=vim
-else
-  export EDITOR=vi
+# EDITOR/VISUAL are set in .zshenv; aliases are interactive conveniences only.
+if (( $+commands[nvim] )); then
+  alias vi=nvim
+  alias vim=nvim
 fi
+
+# Keep VS Code available explicitly, without making it the default editor.
 if [[ "$TERM_PROGRAM" == "vscode" ]]; then
-  # reasonable to expect `code` works here since we're in VS Code wrapping $somehow
-  export EDITOR='code --wait'
   alias code='code --reuse-window'
 elif [[ -z "$SSH_CONNECTION" ]] && (( $+commands[code] )); then
-  export EDITOR='code --new-window --wait'
   alias code='code --new-window'
 fi
-# and add shorthands for VS Code if we're using it
-if [[ "$EDITOR" = 'code'* ]]; then
+if (( $+commands[code] )); then
   alias c-='code -'
   alias c='code'
 fi
-export VISUAL="$EDITOR"
-# otherwise I guess just whatever $EDITOR is. /shrug
 
 if (( $+commands[rg] )); then
   alias rg='rg --hidden --smart-case'
@@ -167,6 +159,9 @@ bindkey -e
 # End of lines configured by zsh-newuser-install
 
 source $ZSH/oh-my-zsh.sh
+if (( $+commands[nvim] )); then
+  compdef _vim nvim vi vim
+fi
 # OMZ forces this back on and it's very rude
 unsetopt sharehistory
 
@@ -182,7 +177,7 @@ fi
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------
-# fdc - find a file with a partial name, case-insensitive, if there is a single match open in vs code,
+# fdc - find a file with a partial name, case-insensitive, if there is a single match open in $EDITOR,
 # otherwise display matches (or message if none)
 function fdc() {
     if [[ -z "$1" ]]; then
@@ -206,7 +201,7 @@ function fdc() {
         echo "No files found matching '$1'"
     elif [[ $count -eq 1 ]]; then
         echo "Opening '${matches[1]}'"
-        code "${matches[1]}"
+        ${=EDITOR} "${matches[1]}"
     else
         echo "Multiple files found matching '$1':"
         for file in "${matches[@]}"; do

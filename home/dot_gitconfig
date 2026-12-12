@@ -4,8 +4,6 @@
 [push]
 	default = current
 	autoSetupRemote = true
-[code]
-	editor = code --wait
 [pull]
 	ff = only
 [init]
@@ -17,7 +15,6 @@
 	packedGitLimit = 512m
 	packedGitWindowSize = 512m
 	fsmonitor = true
-	editor = code --wait
 	pager = delta
 	untrackedCache = true
 [feature]

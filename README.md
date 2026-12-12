@@ -18,7 +18,8 @@ git, curl and chezmoi; everything else they reference is picked up if present an
 | Homebrew | `.zshenv`/`.zprofile` load `brew shellenv` from `/opt/homebrew` or `/home/linuxbrew` | fine, you just install tools some other way |
 | A [Nerd Font](https://www.nerdfonts.com/) in the terminal | starship prompt glyphs | prompt shows tofu boxes |
 | starship, fzf, fd, bat, ripgrep, git-delta, uutils-coreutils | prompt, fzf-tab previews, `ls`/`rg`/`fd` aliases, `dircolors` | features quietly off, **except delta**: `.gitconfig` sets it as the pager, so `git diff`/`log` error without it |
-| VS Code with `code` on PATH | `$EDITOR`, git editor/diff/merge tool | `$EDITOR` falls back to vim; git editor/mergetool calls fail |
+| Neovim 0.13+ | default editor and optional IDE plugins ([setup](docs/neovim.md)) | editor falls back to vim/vi |
+| VS Code with `code` on PATH | explicit `code`/`c` commands and git diff/merge tools | those optional commands/tools are unavailable |
 | Git Credential Manager (work) | Azure Repos auth via `~/.gitconfig.local` | only needed on work machines |
 
 ### macOS
