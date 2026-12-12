@@ -59,6 +59,16 @@ if [[ -f "$HOME/.cargo/env" ]]; then
   source "$HOME/.cargo/env"
 fi
 
+# Prefer the TUI editor in every zsh, including non-interactive shells.
+if (( $+commands[nvim] )); then
+  export EDITOR=nvim
+elif (( $+commands[vim] )); then
+  export EDITOR=vim
+else
+  export EDITOR=vi
+fi
+export VISUAL="$EDITOR"
+
 # ----------------------------------------------------------------------------------------------------------------------------------
 # extra layers: chezmoi-managed optional bits (e.g. work.zshenv), then unmanaged per-machine config
 for f in $HOME/.config/zsh/*.zshenv(N) $HOME/.zshenv.local(N); do
