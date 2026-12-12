@@ -119,8 +119,8 @@ On machines I edit on:
 - `chezmoi update` first to pull and apply anything pushed from other machines.
 - `chezmoi edit --apply ~/.zshrc` edits the repo copy and applies it; or edit files under `~/.dotfiles/home/` directly
   and run `chezmoi apply`. `chezmoi diff` previews what `apply` would change.
-- If something edited `~/.zshrc` in place, `chezmoi diff` shows it: `chezmoi re-add` pulls it into the repo, or move it
-  to `~/.zshrc.local`.
+- After installers append config, `dotfiles-sweep --dry-run` previews moving appends into `.local` files;
+  `dotfiles-sweep` does it. See [details and limitations](docs/dotfiles-sweep.md). Other edits remain visible in `chezmoi diff`.
 - Commit and push from the repo: `chezmoi cd` (opens a shell there), or `chezmoi git -- commit -am "..."` /
   `chezmoi git -- push`.
 

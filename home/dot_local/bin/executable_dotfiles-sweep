@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Move strictly appended installer config into unmanaged .local files."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def valid_git_config(contents):
+    result = subprocess.run(
+        ["git", "config", "--no-includes", "--file", "-", "--list"],
+        input=contents,
+        stdout=subprocess.DEVNULL,
+    )
+    return result.returncode == 0
+
+
+def standalone_git_config(contents):
+    # Git accepts sectionless keys, but moving them would change their context.
+    for line in contents.splitlines():
+        line = line.lstrip()
+        if line and not line.startswith((b"#", b";")):
+            if not line.startswith(b"["):
+                return False
+            break
+    return valid_git_config(contents)
+
+
+class Sweeper:
+    def __init__(self, dry_run):
+        self.dry_run = dry_run
+        self.backup_dir = None
+
+    def backup(self, path, contents):
+        if self.backup_dir is None:
+            state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+            state.mkdir(parents=True, exist_ok=True)
+            self.backup_dir = Path(tempfile.mkdtemp(prefix="dotfiles-sweep.", dir=state))
+            print(f"Backups: {self.backup_dir}")
+        destination = self.backup_dir / path.name
+        destination.write_bytes(contents)
+        shutil.copystat(path, destination)
+
+    def sweep(self, target):
+        local_file = target.with_name(target.name + ".local")
+        if target.is_symlink() or local_file.is_symlink():
+            raise ValueError("skipped symlink")
+        if not target.exists():
+            print(f"{target}: absent, skipped")
+            return
+        if not target.is_file() or (local_file.exists() and not local_file.is_file()):
+            raise ValueError("expected regular files")
+
+        try:
+            base = subprocess.run(
+                ["chezmoi", "cat", str(target)],
+                stdout=subprocess.PIPE,
+                check=True,
+            ).stdout
+        except subprocess.CalledProcessError as error:
+            raise ValueError("could not render chezmoi target") from error
+        original = target.read_bytes()
+        if original == base:
+            print(f"{target}: unchanged")
+            return
+        if not base.endswith(b"\n") or not original.startswith(base):
+            raise ValueError("non-append changes, left untouched")
+        suffix = original[len(base):]
+        is_git = target.name == ".gitconfig"
+        if is_git and not standalone_git_config(suffix):
+            raise ValueError("append is not standalone Git config, left untouched")
+
+        local_before = local_file.read_bytes() if local_file.exists() else None
+        local_after = local_before or b""
+        if local_after and not local_after.endswith(b"\n"):
+            local_after += b"\n"
+        local_after += suffix
+        if is_git and not valid_git_config(local_after):
+            raise ValueError(f"{local_file}: combined Git config is invalid, left untouched")
+        if self.dry_run:
+            print(f"{target}: would move {len(suffix)} bytes to {local_file}")
+            return
+
+        self.backup(target, original)
+        if local_before is not None:
+            self.backup(local_file, local_before)
+        # Refuse stale snapshots if an installer changed either file while we prepared.
+        if target.is_symlink() or local_file.is_symlink():
+            raise ValueError("files changed during sweep, left untouched")
+        current_local = local_file.read_bytes() if local_file.exists() else None
+        if target.read_bytes() != original or current_local != local_before:
+            raise ValueError("files changed during sweep, left untouched")
+
+        # Write the local copy first so an interrupted sweep cannot lose the append.
+        if local_before is None:
+            descriptor = os.open(
+                local_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600
+            )
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(local_after)
+        else:
+            local_file.write_bytes(local_after)
+        target.write_bytes(base)
+        print(f"{target}: moved append to {local_file}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="preview without writing")
+    parser.add_argument("targets", nargs="*", type=Path, metavar="FILE")
+    args = parser.parse_args()
+    defaults = [Path.home() / name for name in (".gitconfig", ".zshrc", ".zshenv")]
+    targets = args.targets or defaults
+    for target in targets:
+        if target not in defaults:
+            parser.print_usage(sys.stderr)
+            print(f"dotfiles-sweep: unsupported target: {target}", file=sys.stderr)
+            return 1
+    if shutil.which("chezmoi") is None:
+        print("dotfiles-sweep: chezmoi is required", file=sys.stderr)
+        return 1
+
+    sweeper = Sweeper(args.dry_run)
+    status = 0
+    for target in targets:
+        try:
+            sweeper.sweep(target)
+        except (OSError, ValueError) as error:
+            print(f"{target}: {error}", file=sys.stderr)
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
